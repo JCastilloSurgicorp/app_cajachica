@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import logoSurgi from '../assets/LogoSurgiC_SinFondo.png';
 import { createPortal } from 'react-dom';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   PieChart,
   Calendar,
@@ -112,6 +112,9 @@ const generarMesesDinamicos = () => {
 
 const BalanceSemanal = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  // Al volver de editar un requerimiento: semana y filtros que estaban abiertos
+  const [retorno] = useState(() => location.state?.balance || null);
   const { user } = useUserStore();
   const { entidades } = useCatalogoStore();
 
@@ -135,7 +138,11 @@ const BalanceSemanal = () => {
   const [requerimientosSemana, setRequerimientosSemana] = useState([]);
   const [cargandoSemanas, setCargandoSemanas] = useState(true);
   const [cargandoRequerimientos, setCargandoRequerimientos] = useState(false);
-  const [notificacion, setNotificacion] = useState(null);
+  const [notificacion, setNotificacion] = useState(
+    location.state?.exito
+      ? { tipo: 'exito', titulo: 'Operación Exitosa', mensaje: location.state.exito }
+      : null
+  );
 
   // Paginación y Scroll Infinito (top=10 según GUIA_FRONTEND.md)
   const [pagina, setPagina] = useState(1);
@@ -151,8 +158,8 @@ const BalanceSemanal = () => {
 
   // Filtros y Búsqueda (Filtro por reembolso: 'PENDIENTES', 'REEMBOLSADOS', 'TODOS')
   const [busqueda, setBusqueda] = useState('');
-  const [mesFiltro, setMesFiltro] = useState('TODOS');
-  const [filtroReembolso, setFiltroReembolso] = useState('PENDIENTES'); // 'PENDIENTES' | 'REEMBOLSADOS' | 'TODOS'
+  const [mesFiltro, setMesFiltro] = useState(retorno?.mesFiltro || 'TODOS');
+  const [filtroReembolso, setFiltroReembolso] = useState(retorno?.filtroReembolso || 'PENDIENTES'); // 'PENDIENTES' | 'REEMBOLSADOS' | 'TODOS'
   const [buscandoRemoto, setBuscandoRemoto] = useState(false);
   const [categoriaFiltro, setCategoriaFiltro] = useState(null);
 
@@ -227,12 +234,21 @@ const BalanceSemanal = () => {
       setSaldosSemanales(lista);
       setTotalRegistrosBD(data.count ?? lista.length);
       setHaySiguiente(Boolean(data.next));
-      if (lista.length > 0 && (!semanaSeleccionadaRef.current || !mantenerSeleccion)) {
-        setSemanaSeleccionada(lista[0]);
-      } else if (lista.length === 0) {
-        setSemanaSeleccionada(null);
-        setRequerimientosSemana([]);
+
+      // Semana a mostrar: la que ya estaba abierta (siempre con los totales recién leídos) o la primera
+      const mismosFiltros = retorno?.filtroReembolso === filtroReembolso && retorno?.mesFiltro === mesFiltro;
+      const idPreferido = mantenerSeleccion
+        ? semanaSeleccionadaRef.current?.id
+        : (mismosFiltros ? retorno.semanaId : null);
+      let semana = idPreferido ? lista.find((s) => s.id === idPreferido) : null;
+      if (idPreferido && !semana) {
+        // No está en la primera página de la lista
+        const resSemana = await fetchAuth(`${API_URL}/RC_SaldoSemanal/${idPreferido}/?format=json`);
+        if (resSemana.ok) semana = await resSemana.json();
       }
+      semana = semana || lista[0] || null;
+      setSemanaSeleccionada(semana);
+      if (!semana) setRequerimientosSemana([]);
       console.log(`[BalanceSemanal] ✅ Cargadas ${lista.length} semanas de balance.`);
     } catch (err) {
       console.error('[BalanceSemanal] ❌ Error al cargar saldos semanales:', err.message || err);
@@ -247,7 +263,7 @@ const BalanceSemanal = () => {
     } finally {
       setCargandoSemanas(false);
     }
-  }, [construirParametrosQuery]);
+  }, [construirParametrosQuery, retorno, filtroReembolso, mesFiltro]);
 
   const cargarMasSemanas = useCallback(async () => {
     if (cargandoMas || !haySiguiente) return;
@@ -416,6 +432,14 @@ const BalanceSemanal = () => {
   const manejarEditarRequerimiento = async (req) => {
     if (!puedeEditarRequerimientos || !req) return;
 
+    const abrirEdicion = (requerimientoAEditar) => navigate('/nueva-solicitud', {
+      state: {
+        requerimientoAEditar,
+        desdeRuta: '/balance',
+        estadoRetorno: { balance: { semanaId: semanaSeleccionada?.id, filtroReembolso, mesFiltro } },
+      },
+    });
+
     // Si ya tiene los comprobantes completos en memoria como array de objetos
     const detallesExistentes = req.detalle || req.detalles;
     if (
@@ -423,7 +447,7 @@ const BalanceSemanal = () => {
       detallesExistentes.length > 0 &&
       typeof detallesExistentes[0] === 'object'
     ) {
-      navigate('/nueva-solicitud', { state: { requerimientoAEditar: req, desdeRuta: '/balance' } });
+      abrirEdicion(req);
       return;
     }
 
@@ -434,7 +458,7 @@ const BalanceSemanal = () => {
         const dataReq = await resReq.json();
         const itemsReq = dataReq.detalle || dataReq.detalles;
         if (Array.isArray(itemsReq) && itemsReq.length > 0 && typeof itemsReq[0] === 'object') {
-          navigate('/nueva-solicitud', { state: { requerimientoAEditar: dataReq, desdeRuta: '/balance' } });
+          abrirEdicion(dataReq);
           return;
         }
       }
@@ -449,14 +473,14 @@ const BalanceSemanal = () => {
           detalle: listaDet,
           detalles: listaDet,
         };
-        navigate('/nueva-solicitud', { state: { requerimientoAEditar: reqConDetalles, desdeRuta: '/balance' } });
+        abrirEdicion(reqConDetalles);
         return;
       }
 
-      navigate('/nueva-solicitud', { state: { requerimientoAEditar: req, desdeRuta: '/balance' } });
+      abrirEdicion(req);
     } catch (err) {
       console.error(`[BalanceSemanal] Error al obtener detalles del requerimiento #${req.id} para edición:`, err);
-      navigate('/nueva-solicitud', { state: { requerimientoAEditar: req, desdeRuta: '/balance' } });
+      abrirEdicion(req);
     }
   };
 

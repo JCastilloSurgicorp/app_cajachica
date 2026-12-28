@@ -497,6 +497,12 @@ const NewRequest = () => {
     ? !!cabecera.usuario_id && !!(cabecera.area_id || cabecera.area || cabecera.area_nombre || user?.area_id || user?.area || user?.area_nombre) && !!cabecera.fecha_solicitud
     : true;
 
+  const salir = () => {
+    const ruta = location.state?.desdeRuta;
+    if (ruta) navigate(ruta, { state: location.state?.estadoRetorno });
+    else navigate(-1);
+  };
+
   const irAnterior = () => setPasoActual((p) => Math.max(1, p - 1));
   const irSiguiente = () => {
     setNotificacion(null);
@@ -512,6 +518,11 @@ const NewRequest = () => {
 
     const esCerrado = esPedidoCerrado(cabecera?.estado_requerimiento);
     const esLiquidado = esPedidoLiquidado(cabecera?.estado_requerimiento);
+
+    // Un requerimiento cerrado que pasa a borrador sale de su semana y el balance se recalcula sin él
+    if (esCerrado && estadoDestino === 'PD' && !window.confirm(
+      `El requerimiento #${cabecera.id} saldrá del cierre semanal y volverá a borrador. El total de la semana se recalculará sin este gasto. ¿Continuar?`
+    )) return;
 
     // Si se envía como Liquidado (LQ), exigir todas las reglas y saldo cero
     if (estadoDestino === 'LQ') {
@@ -872,7 +883,7 @@ const NewRequest = () => {
             : 'Se guardó su requerimiento como Pendiente (Borrador). Puede continuar llenándolo en Mis Solicitudes.';
 
       const rutaDestino = location.state?.desdeRuta || '/mis-solicitudes';
-      navigate(rutaDestino, { state: { exito: mensaje } });
+      navigate(rutaDestino, { state: { ...location.state?.estadoRetorno, exito: mensaje } });
     } catch (err) {
       // Revertir requerimiento huérfano si falló durante la creación inicial y no tiene comprobantes guardados
       if (!esModoEdicion && idRequerimientoCreado && !algunDetalleGuardado) {
@@ -926,7 +937,7 @@ const NewRequest = () => {
             </p>
           </div>
           <button
-            onClick={() => navigate(location.state?.desdeRuta ? location.state.desdeRuta : -1)}
+            onClick={salir}
             className="p-2 rounded-2xl text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors"
           >
             <X size={20} />
@@ -968,7 +979,7 @@ const NewRequest = () => {
           {/* Barra de navegación inferior (Footer Fijo) */}
           <div className="flex items-center justify-between py-2 px-4 md:px-8 border-t border-gray-100 shrink-0 bg-white">
             <button
-              onClick={pasoActual === 1 ? () => navigate(location.state?.desdeRuta ? location.state.desdeRuta : -1) : irAnterior}
+              onClick={pasoActual === 1 ? salir : irAnterior}
               className="flex items-center gap-1.5 px-4 py-2 rounded-xl border-2 border-gray-200 text-xs sm:text-sm font-bold text-gray-500 hover:bg-gray-50 hover:border-gray-300 transition-all"
             >
               <ArrowLeft size={15} />
