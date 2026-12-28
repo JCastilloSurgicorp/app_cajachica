@@ -16,9 +16,10 @@ import {
 } from 'lucide-react';
 import { useCatalogoStore } from '../../store/catalogoStore';
 import { formatearNombreEntidad } from '../../utils/entidades';
-import { esArchivoPdf, resolverUrlAdjunto } from '../../utils/archivoUtil';
+import { esArchivoPdf } from '../../utils/archivoUtil';
 import { obtenerTipoCaja } from '../../utils/tipoCaja';
 import ModalVisorComprobante from '../ModalVisorComprobante';
+import ImagenAdjunto from '../ImagenAdjunto';
 
 // ============================================================================
 // COMPONENTE AUXILIAR: FILA DE RESUMEN
@@ -207,11 +208,7 @@ const Step3Resumen = ({ cabecera, detalles = [], enviando, errorEnvio, onEnviarS
                         <span className="text-[7px] uppercase font-black">PDF</span>
                       </div>
                     ) : (
-                      <img
-                        src={resolverUrlAdjunto(det._preview || det.adj_cajachica)}
-                        alt="Adjunto"
-                        className="w-full h-full object-cover"
-                      />
+                      <ImagenAdjunto archivo={det._preview || det.adj_cajachica} compacto />
                     )}
                     <div className="absolute inset-0 bg-brand-dark/40 opacity-0 group-hover/thumb:opacity-100 flex items-center justify-center text-white transition-opacity">
                       <Eye size={14} />

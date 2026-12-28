@@ -41,10 +41,11 @@ import { useUserStore } from '../store/userStore';
 import { useCatalogoStore } from '../store/catalogoStore';
 import { fetchAuth, extraerMensajeError } from '../utils/fetchAuth';
 import { obtenerTipoCaja, resolverClaveTipoIndividual } from '../utils/tipoCaja';
-import { esArchivoPdf, resolverUrlAdjunto } from '../utils/archivoUtil';
+import { esArchivoPdf } from '../utils/archivoUtil';
 import { resolverRutaOEntidad, esGastoTipoTaxi } from '../utils/entidades';
 import { puedeAccederBalanceSemanal, esGerenteOperaciones, esSuperusuario } from '../utils/permisos';
 import ModalVisorComprobante from '../components/ModalVisorComprobante';
+import ImagenAdjunto from '../components/ImagenAdjunto';
 import Toast from '../components/Toast';
 
 const API_URL = import.meta.env.DEV ? '' : (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
@@ -2736,7 +2737,7 @@ const BalanceSemanal = () => {
                             <button
                               type="button"
                               onClick={() => setImagenModal(det.adj_cajachica)}
-                              className="w-12 h-12 rounded-lg overflow-hidden border border-gray-200 shrink-0 hover:opacity-85 transition-opacity bg-white"
+                              className="relative w-12 h-12 rounded-lg overflow-hidden border border-gray-200 shrink-0 hover:opacity-85 transition-opacity bg-white"
                               title="Ver comprobante completo"
                             >
                               {esArchivoPdf(det.adj_cajachica) ? (
@@ -2745,7 +2746,7 @@ const BalanceSemanal = () => {
                                   <span className="text-[7px] font-black uppercase tracking-wider mt-0.5">PDF</span>
                                 </div>
                               ) : (
-                                <img src={resolverUrlAdjunto(det.adj_cajachica)} alt="Comprobante" className="w-full h-full object-cover" />
+                                <ImagenAdjunto archivo={det.adj_cajachica} compacto />
                               )}
                             </button>
                           ) : (

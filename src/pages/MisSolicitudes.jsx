@@ -25,9 +25,10 @@ import { useUserStore } from '../store/userStore';
 import { useCatalogoStore } from '../store/catalogoStore';
 import { fetchAuth } from '../utils/fetchAuth';
 import { obtenerTipoCaja } from '../utils/tipoCaja';
-import { esArchivoPdf, subgastoExigeAdjunto, resolverUrlAdjunto } from '../utils/archivoUtil';
+import { esArchivoPdf, subgastoExigeAdjunto } from '../utils/archivoUtil';
 import { resolverRutaOEntidad } from '../utils/entidades';
 import ModalVisorComprobante from '../components/ModalVisorComprobante';
+import ImagenAdjunto from '../components/ImagenAdjunto';
 import Toast from '../components/Toast';
 
 const API_URL = import.meta.env.DEV ? '' : (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
@@ -950,11 +951,7 @@ const MisSolicitudes = () => {
                                       <span className="text-[8px] font-black uppercase tracking-wider mt-0.5">PDF</span>
                                     </div>
                                   ) : (
-                                    <img
-                                      src={resolverUrlAdjunto(det.adj_cajachica)}
-                                      alt="Comprobante"
-                                      className="w-full h-full object-cover"
-                                    />
+                                    <ImagenAdjunto archivo={det.adj_cajachica} compacto />
                                   )}
                                   <div className="absolute inset-0 bg-brand-dark/40 opacity-0 group-hover/img:opacity-100 flex items-center justify-center text-white transition-opacity">
                                     <Eye size={16} />

@@ -25,6 +25,7 @@ function iisFallbackPlugin() {
           '/saldos_semanales',
           '/media',
           '/static',
+          '/cajachica',
           '/Empresa',
           '/SI_Empresa',
           '/SI_Empresas'
@@ -164,6 +165,12 @@ export default defineConfig(({ mode }) => {
           secure: false,
         },
         '/static': {
+          target: target,
+          changeOrigin: true,
+          secure: false,
+        },
+        // Adjuntos servidos por enlace firmado (SharePoint con respaldo en disco)
+        '/cajachica': {
           target: target,
           changeOrigin: true,
           secure: false,

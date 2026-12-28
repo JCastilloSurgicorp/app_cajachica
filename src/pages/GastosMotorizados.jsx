@@ -1004,7 +1004,7 @@ export default function GastosMotorizados() {
                 (detallesCargadosManual || []).map((det, idx) => {
                   const subgasto = det.subgasto_id?.nombre || (typeof det.subgasto_id === 'string' ? det.subgasto_id : 'Gasto');
                   const costo = parseFloat(det.costo || 0);
-                  const urlAdj = resolverUrlAdjunto(det.adjunto || det.foto);
+                  const urlAdj = resolverUrlAdjunto(det.adj_cajachica);
                   return (
                     <div key={det.id || idx} className="p-3 bg-gray-50 rounded-xl border border-gray-100 flex items-center justify-between gap-3">
                       <div className="min-w-0 flex-1">
@@ -1037,7 +1037,11 @@ export default function GastosMotorizados() {
       )}
 
       {imagenModal && (
-        <ModalVisorComprobante url={imagenModal} alCerrar={() => setImagenModal(null)} />
+        <ModalVisorComprobante
+          archivo={imagenModal}
+          onClose={() => setImagenModal(null)}
+          titulo="Comprobante de Gasto"
+        />
       )}
     </div>
   );

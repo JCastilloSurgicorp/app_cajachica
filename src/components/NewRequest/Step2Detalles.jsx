@@ -27,8 +27,9 @@ import { useUserStore } from '../../store/userStore';
 import { useCatalogoStore } from '../../store/catalogoStore';
 import { fetchAuth } from '../../utils/fetchAuth';
 import { obtenerTipoCaja, LISTA_EMPRESAS, extraerIdEmpresa } from '../../utils/tipoCaja';
-import { esArchivoPdf, subgastoExigeAdjunto, resolverUrlAdjunto } from '../../utils/archivoUtil';
+import { esArchivoPdf, subgastoExigeAdjunto } from '../../utils/archivoUtil';
 import ModalVisorComprobante from '../ModalVisorComprobante';
+import ImagenAdjunto from '../ImagenAdjunto';
 import Combobox from '../Combobox';
 import { formatearNombreEntidad, formatearSubtituloEntidad, esEntidadValidaEntrega } from '../../utils/entidades';
 import { filtrarSubgastosPorPerfil } from '../../utils/reglasAccesos';
@@ -1278,11 +1279,7 @@ const Step2Detalles = ({ detalles = [], onChangeDetalles, onEliminarDetalle, mon
                             <span className="text-[8px] font-black uppercase tracking-wider mt-0.5">PDF</span>
                           </div>
                         ) : (
-                          <img
-                            src={resolverUrlAdjunto(det._preview || det.adj_cajachica)}
-                            alt="Comprobante"
-                            className="w-full h-full object-cover"
-                          />
+                          <ImagenAdjunto archivo={det._preview || det.adj_cajachica} compacto />
                         )}
                         <div className="absolute inset-0 bg-brand-dark/40 opacity-0 group-hover/thumb:opacity-100 flex items-center justify-center text-white transition-opacity">
                           <Eye size={16} />
@@ -2183,10 +2180,11 @@ const Step2Detalles = ({ detalles = [], onChangeDetalles, onEliminarDetalle, mon
                             <span className="text-[9px] font-black uppercase mt-0.5">PDF</span>
                           </div>
                         ) : (
-                          <img
-                            src={resolverUrlAdjunto(formulario._preview || formulario.adj_cajachica)}
+                          <ImagenAdjunto
+                            archivo={formulario._preview || formulario.adj_cajachica}
                             alt="Vista previa comprobante"
-                            className="w-16 h-16 object-cover rounded-xl border border-gray-200 shrink-0 bg-white"
+                            claseContenedor="w-16 h-16 rounded-xl overflow-hidden border border-gray-200 shrink-0 bg-white"
+                            compacto
                           />
                         )}
 

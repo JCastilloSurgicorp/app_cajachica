@@ -1,7 +1,9 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { X, ExternalLink, FileText, ZoomIn } from 'lucide-react';
 import { esArchivoPdf, resolverUrlAdjunto } from '../utils/archivoUtil';
+import ImagenAdjunto from './ImagenAdjunto';
+import PdfAdjunto from './PdfAdjunto';
 
 /**
  * Modal universal para previsualizar comprobantes de gasto (Imágenes y PDFs).
@@ -16,9 +18,10 @@ const ModalVisorComprobante = ({ archivo, onClose, titulo = 'Comprobante de Gast
     return () => window.removeEventListener('keydown', manejarTecla);
   }, [onClose]);
 
+  const urlArchivo = useMemo(() => resolverUrlAdjunto(archivo), [archivo]);
+
   if (!archivo) return null;
 
-  const urlArchivo = resolverUrlAdjunto(archivo);
   const esPdf = esArchivoPdf(archivo);
   const nombreArchivo = archivo?.name || (typeof archivo === 'string' ? archivo.split('/').pop()?.split('?')[0] : 'Comprobante');
 
@@ -76,20 +79,17 @@ const ModalVisorComprobante = ({ archivo, onClose, titulo = 'Comprobante de Gast
         <div className="flex-1 min-h-0 w-full flex items-center justify-center p-2 overflow-auto bg-gray-50/50 rounded-2xl mt-3">
           {esPdf ? (
             <div className="w-full h-full flex flex-col">
-              <iframe
-                src={`${urlArchivo}#toolbar=1`}
-                title="Visor de Comprobante PDF"
-                className="w-full h-full rounded-xl bg-white border border-gray-200 shadow-xs"
-              />
+              <PdfAdjunto key={urlArchivo} url={urlArchivo} />
               <p className="text-[11px] text-gray-400 text-center mt-2 shrink-0">
                 ¿No visualiza el documento en su celular? Presione arriba en <strong>"Abrir en pestaña nueva"</strong>.
               </p>
             </div>
           ) : (
-            <img
-              src={urlArchivo}
+            <ImagenAdjunto
+              archivo={urlArchivo}
               alt="Comprobante en alta resolución"
               className="max-w-full max-h-[75vh] object-contain rounded-xl shadow-md"
+              claseContenedor="w-full flex items-center justify-center"
             />
           )}
         </div>
