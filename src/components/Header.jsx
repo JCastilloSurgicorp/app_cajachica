@@ -268,7 +268,7 @@ const Header = () => {
                 {/* Botón de Administrador (visible solo si is_staff o is_superuser) */}
                 {esAdmin && (
                   <a
-                    href="https://appsurgicorperu.com/admin"
+                    href={`${(import.meta.env.VITE_API_URL || '').replace(/\/$/, '')}/admin/`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="w-full flex items-center gap-2 px-2.5 py-1.5 text-sm font-semibold text-slate-700 hover:text-brand-primary hover:bg-brand-light rounded-lg transition-all group"
