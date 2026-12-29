@@ -29,7 +29,8 @@ import {
   SlidersHorizontal,
   CheckSquare,
   Tag,
-  Edit2
+  Edit2,
+  FileSpreadsheet
 } from 'lucide-react';
 import { useUserStore } from '../store/userStore';
 import { useCatalogoStore } from '../store/catalogoStore';
@@ -38,9 +39,10 @@ import { obtenerTipoCaja, extraerIdEmpresa, clasificarTipoCajaAprobacion } from 
 import { CLAVES_CATALOGO, leerDeCache, guardarEnCache } from '../utils/catalogoCache';
 import { esArchivoPdf } from '../utils/archivoUtil';
 import { resolverRutaOEntidad } from '../utils/entidades';
-import { esGerenteOperaciones, esSuperusuario, puedeAccederCierreCaja, esMandoArea, obtenerAreasSupervisadas, perteneceAAreasSupervisadas } from '../utils/permisos';
+import { esGerenteOperaciones, esSuperusuario, puedeAccederCierreCaja, puedeDescargarReporteRequerimientos, esMandoArea, obtenerAreasSupervisadas, perteneceAAreasSupervisadas } from '../utils/permisos';
 import ModalVisorComprobante from '../components/ModalVisorComprobante';
 import ImagenAdjunto from '../components/ImagenAdjunto';
+import ModalReporteRequerimientos from '../components/ModalReporteRequerimientos';
 import Toast from '../components/Toast';
 
 const API_URL = import.meta.env.DEV ? '' : (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
@@ -238,6 +240,7 @@ const Aprobaciones = () => {
   // Modal de Auditoría y Visor de Imagen
   const [solicitudAuditoria, setSolicitudAuditoria] = useState(null);
   const [imagenModal, setImagenModal] = useState(null);
+  const [modalReporteAbierto, setModalReporteAbierto] = useState(false);
 
   // Modal para Rechazar / Devolver
   const [modalRechazo, setModalRechazo] = useState(null);
@@ -1143,6 +1146,18 @@ const Aprobaciones = () => {
           >
             <RefreshCw size={15} className={cargando ? 'animate-spin text-brand-primary' : ''} />
           </button>
+
+          {puedeDescargarReporteRequerimientos(user) && (
+            <button
+              type="button"
+              onClick={() => setModalReporteAbierto(true)}
+              className="flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow-md shadow-emerald-600/20 hover:scale-[1.02] active:scale-[0.98] transition-all"
+              title="Descargar reporte de requerimientos en Excel"
+            >
+              <FileSpreadsheet size={15} />
+              <span className="hidden sm:inline">Reporte Excel</span>
+            </button>
+          )}
 
           {puedeAccederCierreCaja(user) && (
             <button
@@ -2542,6 +2557,18 @@ const Aprobaciones = () => {
           archivo={imagenModal}
           onClose={() => setImagenModal(null)}
           titulo="Comprobante de Gasto"
+        />
+      )}
+
+      {/* Reporte de requerimientos en Excel */}
+      {modalReporteAbierto && (
+        <ModalReporteRequerimientos
+          verTodasLasAreas={esGerente}
+          alCerrar={() => setModalReporteAbierto(false)}
+          alDescargar={() => {
+            setModalReporteAbierto(false);
+            setNotificacion({ tipo: 'exito', titulo: 'Excel Descargado', mensaje: 'El reporte de requerimientos se descargó correctamente.' });
+          }}
         />
       )}
     </div>
