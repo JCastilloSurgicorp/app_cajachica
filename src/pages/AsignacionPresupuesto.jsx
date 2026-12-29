@@ -299,7 +299,7 @@ const ModalAdelanto = ({ opcionesUsuarios, idsConPrestamo, cargandoUsuarios, fon
           placeholder={cargandoUsuarios ? 'Cargando usuarios...' : 'Buscar usuario por nombre o área...'}
           disabled={cargandoUsuarios}
           icon={<User size={14} className="text-brand-primary" />}
-          emptyMessage="Sin usuarios disponibles (los que tienen un adelanto activo no aparecen)"
+          emptyMessage="Sin usuarios disponibles"
         />
       </div>
       <div>
@@ -537,16 +537,21 @@ const AsignacionPresupuesto = () => {
   );
 
   const opcionesUsuarios = useMemo(() => {
-    const conAdelanto = new Set(cuadre.adelantos.map((a) => String(a.responsable_id)));
+    // Una persona puede tener varios adelantos abiertos: se avisa cuántos tiene
+    const abiertos = {};
+    cuadre.adelantos.forEach((a) => {
+      abiertos[a.responsable_id] = (abiertos[a.responsable_id] || 0) + 1;
+    });
     return usuarios
-      .filter((u) => !conAdelanto.has(String(u.id)))
       .map((u) => {
+        const cantidad = abiertos[u.id];
+        const aviso = cantidad ? `${cantidad} adelanto${cantidad > 1 ? 's' : ''} abierto${cantidad > 1 ? 's' : ''}` : '';
         const cargo = obtenerPuestoLimpio(u);
         const area = obtenerAreaLimpia(u);
         return {
           value: String(u.id),
           label: obtenerNombreUsuario(u),
-          sublabel: [cargo, area].filter(Boolean).join(' • ').toUpperCase(),
+          sublabel: [aviso, cargo, area].filter(Boolean).join(' • ').toUpperCase(),
         };
       });
   }, [usuarios, cuadre.adelantos]);
@@ -746,7 +751,7 @@ const AsignacionPresupuesto = () => {
             </TarjetaKpi>
           )}
 
-          {/* Una tarjeta por cada usuario con adelanto activo */}
+          {/* Una tarjeta por cada adelanto activo (una persona puede tener varios) */}
           {cuadre.adelantos.map((adelanto) => {
             const asignado = aNumero(adelanto.monto_asignado);
             if (asignado < 0) {
@@ -789,7 +794,7 @@ const AsignacionPresupuesto = () => {
                     <span className="text-lg sm:text-xl font-black text-amber-600">{formatearSoles(calcularPendienteAdelanto(adelanto))}</span>
                   </div>
                   <span className="text-[10px] font-bold text-gray-400 text-right">
-                    de {formatearSoles(asignado)}
+                    de {formatearSoles(asignado)} • {adelanto.origen === 'DIGITAL' ? 'Yape' : 'Efectivo'}
                     <br />
                     {formatearFecha(adelanto.fecha_asignacion)}
                   </span>

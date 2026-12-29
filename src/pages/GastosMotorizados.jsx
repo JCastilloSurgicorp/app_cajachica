@@ -430,6 +430,9 @@ export default function GastosMotorizados() {
       const fechaInicio = fechas[0] || hoy;
       const fechaFin = fechas[fechas.length - 1] || hoy;
 
+      // El servidor reconoce estos cierres por la palabra "Motorizados": su reembolso no entra a Caja - Efectivo
+      const notaCierre = observacionesCierre.trim() || 'Pago desde otra sede';
+
       const payloadCierre = {
         fecha_inicio: fechaInicio,
         fecha_fin: fechaFin,
@@ -438,7 +441,7 @@ export default function GastosMotorizados() {
         saldo_final: '0.00',
         nuevo_ingreso: totalRevisado.toFixed(2),
         reembolsado: true,
-        observaciones: observacionesCierre.trim() || 'Cierre Gastos Motorizados (Pago desde otra sede)',
+        observaciones: /motorizados/i.test(notaCierre) ? notaCierre : `Cierre Gastos Motorizados: ${notaCierre}`,
         requerimientos: idsRequerimientos,
       };
 

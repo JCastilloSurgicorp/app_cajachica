@@ -961,6 +961,11 @@ const RegistroFacturasMayores = () => {
       setPasoFormulario(2);
       return;
     }
+    if (formData.tipo_pago === 'CREDITO' && !formData.fecha_expiracion) {
+      mostrarMensaje('Ingrese la fecha de vencimiento de la factura a crédito.', 'error');
+      setPasoFormulario(2);
+      return;
+    }
     if (!formData.motivo.trim()) {
       mostrarMensaje('Ingrese el motivo o concepto del gasto.', 'error');
       setPasoFormulario(2);

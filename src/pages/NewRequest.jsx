@@ -242,6 +242,22 @@ const extraerEmpresaUrl = (emp) => {
   return id ? `${API_URL}/Empresa/${id}/` : null;
 };
 
+/**
+ * Agrega los datos de la factura. En un comprobante que ya existe también se envían vacíos: si pasó a
+ * "sin factura", el servidor debe borrar a nombre de quién estaba para que cambie de sección.
+ */
+const agregarDatosFactura = (formData, det, esNuevo) => {
+  const datos = {
+    nro_factura: det.nro_factura,
+    nro_ruc: det.nro_ruc,
+    razon_social: det.razon_social,
+    empresa_id: extraerEmpresaUrl(det.empresa_id),
+  };
+  Object.entries(datos).forEach(([campo, valor]) => {
+    if (valor || !esNuevo) formData.append(campo, valor || '');
+  });
+};
+
 const extraerPlacaId = (p) => {
   if (!p) return null;
   if (typeof p === 'number') return p;
@@ -620,13 +636,7 @@ const NewRequest = () => {
           formData.append('lima_provincia', det.lima_provincia || 'L');
 
           if (idProvincia) formData.append('provincia_id', String(idProvincia));
-          if (det.nro_factura) formData.append('nro_factura', det.nro_factura);
-          if (det.nro_ruc) formData.append('nro_ruc', det.nro_ruc);
-          if (det.razon_social) formData.append('razon_social', det.razon_social);
-          const empUrl = extraerEmpresaUrl(det.empresa_id);
-          if (empUrl) {
-            formData.append('empresa_id', empUrl);
-          }
+          agregarDatosFactura(formData, det, esNuevo);
           const placaUrl = extraerPlacaUrl(det.placa_id);
           if (placaUrl) {
             formData.append('placa_id', placaUrl);
@@ -779,13 +789,7 @@ const NewRequest = () => {
             formData.append('lima_provincia', det.lima_provincia || 'L');
 
             if (idProvincia) formData.append('provincia_id', String(idProvincia));
-            if (det.nro_factura) formData.append('nro_factura', det.nro_factura);
-            if (det.nro_ruc) formData.append('nro_ruc', det.nro_ruc);
-            if (det.razon_social) formData.append('razon_social', det.razon_social);
-            const empUrl = extraerEmpresaUrl(det.empresa_id);
-            if (empUrl) {
-              formData.append('empresa_id', empUrl);
-            }
+            agregarDatosFactura(formData, det, esNuevo);
             const placaUrl = extraerPlacaUrl(det.placa_id);
             if (placaUrl) {
               formData.append('placa_id', placaUrl);

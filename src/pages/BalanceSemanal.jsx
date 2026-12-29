@@ -521,12 +521,18 @@ const BalanceSemanal = () => {
         setSemanaSeleccionada((prev) => ({ ...prev, ...saldoActualizado, reembolsado: estadoFinal }));
       }
 
+      // Lo que entró a Caja - Efectivo (al marcar) o lo que salió (al desmarcar)
+      const montoCaja = parseFloat(estadoFinal ? saldoActualizado?.monto_reembolsado : semanaAActualizar.monto_reembolsado) || 0;
+      const mensajeCaja = montoCaja > 0
+        ? ` Se ${estadoFinal ? 'sumaron' : 'restaron'} S/ ${montoCaja.toFixed(2)} ${estadoFinal ? 'a' : 'de'} Caja - Efectivo.`
+        : '';
+
       setNotificacion({
         tipo: 'exito',
         titulo: estadoFinal ? 'Semana Marcada como Reembolsada' : 'Semana Marcada como Pendiente',
         mensaje: `El saldo ${semanaAActualizar.codigo_cierre || `#${semanaAActualizar.id}`} fue actualizado a: ${
           estadoFinal ? 'Reembolsado por Tesorería' : 'Falta Reembolsar'
-        }.`,
+        }.${mensajeCaja}`,
       });
     } catch (err) {
       console.error('[BalanceSemanal] ❌ Error al actualizar estado de reembolso:', err);
