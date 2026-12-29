@@ -441,14 +441,20 @@ export const puedeAccederAprobaciones = (user) => {
 
 /**
  * Valida la descarga del reporte de requerimientos en Aprobaciones.
- * Permitido para Jefes (el backend los limita a sus áreas), Gerente de Operaciones y Superusuario.
+ * Permitido para Jefes, Gerente de Operaciones, administradores (`is_staff`) y Superusuario.
  */
 export const puedeDescargarReporteRequerimientos = (user) => {
   if (!user) return false;
-  if (esGerenteOperaciones(user)) return true;
+  if (puedeDescargarTodasLasAreas(user) || esGerenteOperaciones(user)) return true;
   const puesto = obtenerPuestoLimpio(user);
   return puesto.includes('jefe') || puesto.includes('jefatura');
 };
+
+/**
+ * Determina si en ese reporte puede elegir todas las áreas (`is_staff` o Superusuario);
+ * los demás solo descargan las áreas que tienen asignadas.
+ */
+export const puedeDescargarTodasLasAreas = (user) => Boolean(user?.is_staff || user?.is_superuser);
 
 /**
  * Evalúa si el usuario autenticado tiene permiso para ver y navegar a una ruta del menú.

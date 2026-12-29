@@ -39,7 +39,7 @@ import { obtenerTipoCaja, extraerIdEmpresa, clasificarTipoCajaAprobacion } from 
 import { CLAVES_CATALOGO, leerDeCache, guardarEnCache } from '../utils/catalogoCache';
 import { esArchivoPdf } from '../utils/archivoUtil';
 import { resolverRutaOEntidad } from '../utils/entidades';
-import { esGerenteOperaciones, esSuperusuario, puedeAccederCierreCaja, puedeDescargarReporteRequerimientos, esMandoArea, obtenerAreasSupervisadas, perteneceAAreasSupervisadas } from '../utils/permisos';
+import { esGerenteOperaciones, esSuperusuario, puedeAccederCierreCaja, puedeDescargarReporteRequerimientos, puedeDescargarTodasLasAreas, esMandoArea, obtenerAreasSupervisadas, perteneceAAreasSupervisadas } from '../utils/permisos';
 import ModalVisorComprobante from '../components/ModalVisorComprobante';
 import ImagenAdjunto from '../components/ImagenAdjunto';
 import ModalReporteRequerimientos from '../components/ModalReporteRequerimientos';
@@ -2563,7 +2563,7 @@ const Aprobaciones = () => {
       {/* Reporte de requerimientos en Excel */}
       {modalReporteAbierto && (
         <ModalReporteRequerimientos
-          verTodasLasAreas={esGerente}
+          puedeElegirTodas={puedeDescargarTodasLasAreas(user)}
           alCerrar={() => setModalReporteAbierto(false)}
           alDescargar={() => {
             setModalReporteAbierto(false);

@@ -16,15 +16,16 @@ const formatearFechaInput = (fecha) =>
 
 /**
  * Modal para descargar en Excel el reporte detallado de gastos por tipo de caja,
- * según rango de fechas y estado. El backend limita a los Jefes a sus áreas.
+ * según rango de fechas y estado. Por defecto solo incluye las áreas asignadas al usuario.
  */
-const ModalReporteRequerimientos = ({ verTodasLasAreas, alCerrar, alDescargar }) => {
+const ModalReporteRequerimientos = ({ puedeElegirTodas, alCerrar, alDescargar }) => {
   const [desde, setDesde] = useState(() => {
     const hoy = new Date();
     return formatearFechaInput(new Date(hoy.getFullYear(), hoy.getMonth(), 1));
   });
   const [hasta, setHasta] = useState(() => formatearFechaInput(new Date()));
   const [estados, setEstados] = useState(() => ESTADOS.map((e) => e.clave));
+  const [todasLasAreas, setTodasLasAreas] = useState(false);
   const [descargando, setDescargando] = useState(false);
   const [error, setError] = useState('');
 
@@ -45,6 +46,7 @@ const ModalReporteRequerimientos = ({ verTodasLasAreas, alCerrar, alDescargar })
     setError('');
     try {
       const params = new URLSearchParams({ desde, hasta, estados: estados.join(',') });
+      if (todasLasAreas) params.set('todas_las_areas', 'true');
       const respuesta = await fetchAuth(`${API_URL}/Requerimiento_CajaChica/exportar_excel/?${params.toString()}`);
       if (!respuesta.ok) throw new Error(await extraerMensajeError(respuesta));
 
@@ -85,7 +87,7 @@ const ModalReporteRequerimientos = ({ verTodasLasAreas, alCerrar, alDescargar })
               Reporte de Requerimientos
             </h3>
             <p className="text-xs text-gray-400 mt-0.5">
-              Detalle de gastos por tipo de caja, {verTodasLasAreas ? 'de todas las áreas' : 'de las áreas a su cargo'}.
+              Detalle de gastos por tipo de caja, {todasLasAreas ? 'de todas las áreas' : 'de sus áreas asignadas'}.
             </p>
           </div>
           <button
@@ -136,6 +138,27 @@ const ModalReporteRequerimientos = ({ verTodasLasAreas, alCerrar, alDescargar })
           </div>
           {estados.length === 0 && <p className="text-[11px] font-bold text-red-600">Elija al menos un estado.</p>}
         </div>
+
+        {puedeElegirTodas && (
+          <label className="flex items-center justify-between gap-3 p-3 rounded-xl border border-gray-200 bg-brand-light/50 cursor-pointer">
+            <span>
+              <span className="text-xs font-black text-brand-dark block">Todas las áreas</span>
+              <span className="text-[11px] text-gray-400">
+                {todasLasAreas ? 'Incluye los gastos de todas las áreas.' : 'Solo sus áreas asignadas.'}
+              </span>
+            </span>
+            <span className="relative inline-flex shrink-0">
+              <input
+                type="checkbox"
+                role="switch"
+                checked={todasLasAreas}
+                onChange={(e) => { setTodasLasAreas(e.target.checked); setError(''); }}
+                className="sr-only peer"
+              />
+              <span className="w-11 h-6 bg-gray-200 rounded-full peer-checked:bg-brand-primary peer-focus-visible:ring-2 peer-focus-visible:ring-brand-primary/40 transition-colors after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:translate-x-5" />
+            </span>
+          </label>
+        )}
 
         {error && (
           <div className="flex items-start gap-2 p-2.5 rounded-xl bg-red-50 border border-red-200 text-xs font-bold text-red-700" role="alert">
