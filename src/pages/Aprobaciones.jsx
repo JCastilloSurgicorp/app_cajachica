@@ -135,6 +135,40 @@ const obtenerNombreRevisor = (req, usuarios = []) => {
   return typeof rev === 'string' && !rev.startsWith('http') ? rev : 'Gerencia';
 };
 
+/** Datos de revisión y de aprobación de un requerimiento, para restaurarlos si el servidor no guarda el cambio. */
+const extraerRevision = ({ revisado, revision, revisado_por, revisado_por_nombre, fecha_revision }) => ({
+  revisado, revision, revisado_por, revisado_por_nombre, fecha_revision,
+});
+const extraerAprobacion = ({ aprobado, aprobado_por, aprobado_por_nombre, fecha_aprobacion }) => ({
+  aprobado, aprobado_por, aprobado_por_nombre, fecha_aprobacion,
+});
+
+/**
+ * Tercera línea de cada requerimiento: quién aprobó y quién revisó, con fecha y hora.
+ */
+const LineaTrazabilidad = ({ req, usuarios }) => {
+  const estaRevisado = Boolean(req.revisado || req.revision);
+  if (!req.aprobado && !estaRevisado) return null;
+  // Si no entran juntas pasan a otra línea; solo se recorta el nombre, nunca la fecha
+  const linea = (texto, fecha, tooltip, color) => (
+    <span className={`inline-flex max-w-full min-w-0 ${color}`} title={tooltip}>
+      <span className="truncate">✓ {texto}</span>
+      {fecha && <span className="shrink-0 whitespace-pre"> · {formatearFechaAprobacion(fecha)}</span>}
+    </span>
+  );
+  return (
+    <div className="flex flex-wrap gap-x-3 min-w-0 text-[10px] font-bold mt-0.5">
+      {Boolean(req.aprobado) &&
+        linea(`Aprobó: ${obtenerNombreAprobador(req, usuarios)}`, req.fecha_aprobacion, obtenerTooltipAprobacion(req, usuarios), 'text-sky-700')}
+      {estaRevisado &&
+        linea(
+          req.revisado_por ? `Revisó: ${obtenerNombreRevisor(req, usuarios)}` : 'Revisado',
+          req.fecha_revision, obtenerTooltipRevision(req, usuarios), 'text-emerald-700'
+        )}
+    </div>
+  );
+};
+
 /**
  * Genera el tooltip oficial de revisión gerencial:
  * "Revisado por [nombre del revisor] - [fecha de revision]"
@@ -381,18 +415,15 @@ const Aprobaciones = () => {
       });
 
       if (!res.ok) {
-        // Revertir en caso de error
-        setSolicitudes((prev) =>
-          prev.map((s) => (s.id === req.id ? { ...s, revisado: valorActual, revision: valorActual } : s))
-        );
-        if (solicitudAuditoria && solicitudAuditoria.id === req.id) {
-          setSolicitudAuditoria((prev) => ({ ...prev, revisado: valorActual, revision: valorActual }));
-        }
         const errorDetallado = await extraerMensajeError(res);
         throw new Error(errorDetallado);
       }
     } catch (err) {
       console.error('[Aprobaciones] Error al conmutar revisión:', err);
+      // El servidor no lo guardó (o no respondió): la marca vuelve a como estaba
+      const anterior = extraerRevision(req);
+      setSolicitudes((prev) => prev.map((s) => (s.id === req.id ? { ...s, ...anterior } : s)));
+      setSolicitudAuditoria((prev) => (prev?.id === req.id ? { ...prev, ...anterior } : prev));
       setNotificacion({
         tipo: 'error',
         titulo: 'Error al Marcar Revisión',
@@ -450,29 +481,6 @@ const Aprobaciones = () => {
       });
 
       if (!res.ok) {
-        // Revertir optimismo en caso de error
-        setSolicitudes((prev) =>
-          prev.map((s) =>
-            s.id === req.id
-              ? {
-                  ...s,
-                  aprobado: valorActual,
-                  aprobado_por: req.aprobado_por,
-                  aprobado_por_nombre: req.aprobado_por_nombre,
-                  fecha_aprobacion: req.fecha_aprobacion,
-                }
-              : s
-          )
-        );
-        if (solicitudAuditoria && solicitudAuditoria.id === req.id) {
-          setSolicitudAuditoria((prev) => ({
-            ...prev,
-            aprobado: valorActual,
-            aprobado_por: req.aprobado_por,
-            aprobado_por_nombre: req.aprobado_por_nombre,
-            fecha_aprobacion: req.fecha_aprobacion,
-          }));
-        }
         const errorDetallado = await extraerMensajeError(res);
         throw new Error(errorDetallado);
       }
@@ -496,6 +504,9 @@ const Aprobaciones = () => {
       });
     } catch (err) {
       console.error('[Aprobaciones] Error al conmutar aprobación:', err);
+      const anterior = extraerAprobacion(req);
+      setSolicitudes((prev) => prev.map((s) => (s.id === req.id ? { ...s, ...anterior } : s)));
+      setSolicitudAuditoria((prev) => (prev?.id === req.id ? { ...prev, ...anterior } : prev));
       setNotificacion({
         tipo: 'error',
         titulo: 'Error en Aprobación',
@@ -552,10 +563,6 @@ const Aprobaciones = () => {
       });
 
       if (!res.ok) {
-        // Revertir optimismo
-        setSolicitudes((prev) =>
-          prev.map((s) => (idSet.has(s.id) ? { ...s, revisado: !marcarComo, revision: !marcarComo } : s))
-        );
         const errorDetallado = await extraerMensajeError(res);
         throw new Error(errorDetallado);
       }
@@ -567,6 +574,8 @@ const Aprobaciones = () => {
       });
     } catch (err) {
       console.error('[Aprobaciones] Error en revisión masiva:', err);
+      const anteriores = new Map(requerimientosAfectados.map((r) => [r.id, extraerRevision(r)]));
+      setSolicitudes((prev) => prev.map((s) => (anteriores.has(s.id) ? { ...s, ...anteriores.get(s.id) } : s)));
       setNotificacion({
         tipo: 'error',
         titulo: 'Error en Acción Masiva',
@@ -1725,17 +1734,6 @@ const Aprobaciones = () => {
                         {tipoCajaInfo.etiqueta}
                       </span>
 
-                      {/* Badge de aprobación visible para gerencia */}
-                      {esGerente && Boolean(req.aprobado) && (
-                        <span
-                          className="hidden lg:inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-[9px] font-black shrink-0 cursor-help"
-                          title={obtenerTooltipAprobacion(req, usuarios)}
-                        >
-                          <ShieldCheck size={11} className="text-emerald-600" />
-                          <span>Aprobado</span>
-                        </span>
-                      )}
-
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
                           <h4 className="text-xs sm:text-sm font-black text-brand-dark leading-tight truncate group-hover:text-brand-primary transition-colors">
@@ -1748,7 +1746,7 @@ const Aprobaciones = () => {
                         <div className="flex items-center gap-2 text-[10px] text-gray-400 mt-0.5">
                           <span className="shrink-0">{req.fecha_solicitud ? req.fecha_solicitud.slice(0, 10) : '—'}</span>
                           <span
-                            className="shrink-0 max-w-[260px] lg:max-w-[450px] truncate"
+                            className="min-w-0 max-w-[260px] lg:max-w-[450px] truncate"
                             title={facturasTexto ? `${numComprobantes} doc(s): ${facturasTexto}` : `${numComprobantes} doc(s)`}
                           >
                             • {numComprobantes} doc(s){facturasTexto ? `: ${facturasTexto}` : ''}
@@ -1758,15 +1756,8 @@ const Aprobaciones = () => {
                               "{req.obs}"
                             </span>
                           )}
-                          {estaRevisado && (
-                            <span
-                              className="text-emerald-700 font-bold bg-emerald-50 px-1.5 py-0.5 rounded cursor-help shrink-0"
-                              title={obtenerTooltipRevision(req, usuarios)}
-                            >
-                              ✓ {obtenerTooltipRevision(req, usuarios)}
-                            </span>
-                          )}
                         </div>
+                        <LineaTrazabilidad req={req} usuarios={usuarios} />
                       </div>
                     </div>
 
