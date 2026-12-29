@@ -46,6 +46,7 @@ import {
   obtenerAreaLimpia,
   obtenerPuestoLimpio
 } from '../utils/permisos';
+import { avisoSinRevisar } from '../utils/exportarRevisados';
 
 const API_URL = import.meta.env.DEV ? '' : (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
 
@@ -751,6 +752,13 @@ const RegistroCombustibles = () => {
   // ============================================================================
 
   const manejarExportarExcel = async () => {
+    // Exportar marca como enviado: no se permite sin revisión previa (el backend también lo valida)
+    const aviso = avisoSinRevisar(combustibles, seleccionados);
+    if (aviso) {
+      mostrarMensaje(aviso, 'error', 'No se puede exportar');
+      return;
+    }
+
     setDescargandoExcel(true);
     try {
       const urlExcel = `${API_URL}/RC_GastosCombustibles/descargar_excel/`;

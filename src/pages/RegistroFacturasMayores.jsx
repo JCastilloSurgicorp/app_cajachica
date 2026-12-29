@@ -36,6 +36,7 @@ import Toast from '../components/Toast';
 import { useUserStore } from '../store/userStore';
 import { CLAVES_CATALOGO, leerDeCache, guardarEnCache } from '../utils/catalogoCache';
 import { esSoloRegistradorFacturas } from '../utils/permisos';
+import { avisoSinRevisar } from '../utils/exportarRevisados';
 
 const API_URL = import.meta.env.DEV ? '' : (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
 
@@ -706,15 +707,9 @@ const RegistroFacturasMayores = () => {
 
   const manejarExportarExcel = async () => {
     // Exportar marca como enviado: no se permite sin revisión previa (el backend también lo valida)
-    const sinRevisar = gastos.filter((g) => seleccionados.has(g.id) && !g.revisado && !g.enviado);
-    if (sinRevisar.length > 0) {
-      const numeros = sinRevisar.slice(0, 10).map((g) => g.nro_factura || `ID ${g.id}`).join(', ');
-      const resto = sinRevisar.length > 10 ? ` y ${sinRevisar.length - 10} más` : '';
-      mostrarMensaje(
-        `Hay ${sinRevisar.length} factura(s) sin revisar: ${numeros}${resto}. Revíselas primero o quítelas de la selección.`,
-        'error',
-        'No se puede exportar'
-      );
+    const aviso = avisoSinRevisar(gastos, seleccionados);
+    if (aviso) {
+      mostrarMensaje(aviso, 'error', 'No se puede exportar');
       return;
     }
 
