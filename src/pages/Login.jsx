@@ -76,6 +76,7 @@ const Login = () => {
         area: areaDetectada,
         area_id: rawUser.area_id,
         area_puesto: rawUser.area_puesto,
+        areas_a_cargo: Array.isArray(rawUser.areas_a_cargo) ? rawUser.areas_a_cargo : [],
         groups: Array.isArray(rawUser.groups) ? rawUser.groups : [],
         empresa: rawUser.empr_id || rawUser.empresa || rawUser.empresa_nombre || 'SURGICORP S.R.L.',
         empr_id: rawUser.empr_id || rawUser.empresa || rawUser.empresa_nombre || 'SURGICORP S.R.L.',

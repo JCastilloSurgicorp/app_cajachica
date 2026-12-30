@@ -4,6 +4,9 @@ import Header from '../components/Header';
 import Sidebar from '../components/Sidebar';
 import { useUserStore } from '../store/userStore';
 import { useCatalogoStore } from '../store/catalogoStore';
+import { fetchAuth } from '../utils/fetchAuth';
+
+const API_URL = import.meta.env.DEV ? '' : (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
 
 /**
  * Layout principal que envuelve toda la aplicación después del Login
@@ -11,13 +14,26 @@ import { useCatalogoStore } from '../store/catalogoStore';
  */
 const MainLayout = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
-  const { user } = useUserStore();
+  const { user, updateUser } = useUserStore();
+  const usuarioId = user?.id;
   const { cargarCatalogos } = useCatalogoStore();
 
   // Carga de catálogos al inicio de la aplicación
   useEffect(() => {
     cargarCatalogos();
   }, [cargarCatalogos]);
+
+  // Al abrir la app se vuelven a leer las áreas a cargo, para que un cambio en el admin no exija cerrar sesión
+  useEffect(() => {
+    if (!usuarioId) return;
+    fetchAuth(`${API_URL}/users/${usuarioId}/?format=json`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((datos) => {
+        if (!Array.isArray(datos?.areas_a_cargo) || useUserStore.getState().user?.id !== usuarioId) return;
+        updateUser({ areas_a_cargo: datos.areas_a_cargo.map((a) => a.nombre) });
+      })
+      .catch(() => console.warn('No se pudieron actualizar las áreas a cargo del usuario.'));
+  }, [usuarioId, updateUser]);
 
   // Función para colapsar/expandir el sidebar
   const toggleSidebar = () => setIsSidebarOpen(!isSidebarOpen);

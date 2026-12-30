@@ -3,8 +3,8 @@ import { useUserStore } from '../store/userStore';
 
 const API_URL = import.meta.env.DEV ? '' : (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
 
-// Bandera para evitar múltiples intentos de refresh simultáneos
-let refrescando = false;
+// Renovación del token en curso: las peticiones simultáneas esperan la misma en lugar de cerrar la sesión
+let renovacionEnCurso = null;
 
 /**
  * Muestra un overlay que avisa al usuario que se redirigirá al login.
@@ -152,14 +152,8 @@ export const fetchAuth = async (url, opciones = {}) => {
 
     if (respuesta.status !== 401) return normalizarRespuestaError(respuesta, opciones.body);
 
-    if (refrescando) {
-      manejarSesionExpirada();
-      return respuesta;
-    }
-
-    refrescando = true;
-    const nuevoToken = await renovarToken();
-    refrescando = false;
+    renovacionEnCurso ??= renovarToken().finally(() => { renovacionEnCurso = null; });
+    const nuevoToken = await renovacionEnCurso;
 
     if (!nuevoToken) {
       manejarSesionExpirada();

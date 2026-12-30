@@ -100,13 +100,7 @@ export const esGerenteOperaciones = (user) => {
   const a = normalizarTexto(obtenerAreaUsuario(user));
   const u = normalizarTexto(user.username || '');
 
-  const grupos = Array.isArray(user.groups) ? user.groups : [];
-  const tieneGrupoGerencial = grupos.some((g) => {
-    const gt = normalizarTexto(typeof g === 'object' ? (g.name || g.nombre || '') : g);
-    return gt.includes('gerente') || gt.includes('gerencia');
-  });
-
-  const esGerente = p.includes('gerente') || p.includes('gerencia') || tieneGrupoGerencial;
+  const esGerente = p.includes('gerente') || p.includes('gerencia');
 
   if (p.includes('gerente general') || p.includes('gerencia general')) return true;
 

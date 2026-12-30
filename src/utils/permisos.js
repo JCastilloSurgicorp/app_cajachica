@@ -118,19 +118,14 @@ export const obtenerAreaLimpia = (user) => {
   return normalizarTexto(fallback);
 };
 
-// Mandos que supervisan más de un área: además de la suya, ven las áreas listadas aquí
-// (Aprobaciones y selección de solicitante en Nueva Solicitud). Nombres sin tildes y en minúsculas.
-const AREAS_ADICIONALES_POR_USUARIO = {
-  frodriguez: ['distribucion', 'atenciones'],
-};
-
 /**
- * Devuelve las áreas (normalizadas) que el usuario supervisa: la suya más las adicionales asignadas.
+ * Devuelve las áreas (normalizadas) que el usuario supervisa: la suya más las que tiene a cargo.
+ * Las áreas a cargo se asignan en el admin; el login las envía como nombres y /users/ como objetos.
  */
 export const obtenerAreasSupervisadas = (user) => {
   if (!user) return [];
-  const username = normalizarTexto(user.username || '');
-  const areas = [obtenerAreaLimpia(user), ...(AREAS_ADICIONALES_POR_USUARIO[username] || [])];
+  const aCargo = Array.isArray(user.areas_a_cargo) ? user.areas_a_cargo : [];
+  const areas = [obtenerAreaLimpia(user), ...aCargo.map((a) => normalizarTexto(extraerTextoDeCampo(a)))];
   return [...new Set(areas.filter(Boolean))];
 };
 
@@ -145,25 +140,15 @@ export const perteneceAAreasSupervisadas = (nombreArea, areasSupervisadas) => {
 };
 
 /**
- * Determina si el usuario tiene rango o jerarquía gerencial (por puesto, cargo o grupos).
+ * Determina si el usuario tiene rango o jerarquía gerencial (por puesto o cargo).
+ * Los grupos no cuentan: son de otras aplicaciones (ej. MantenimientoEquipos_Supervisor).
  */
 export const tieneRangoGerencial = (user) => {
   if (!user) return false;
   if (esSuperusuario(user)) return true;
 
   const puesto = obtenerPuestoLimpio(user);
-  if (puesto.includes('gerente') || puesto.includes('gerencia')) return true;
-
-  // Verificar grupos Django (user.groups)
-  const grupos = Array.isArray(user.groups) ? user.groups : [];
-  for (const g of grupos) {
-    const gTexto = normalizarTexto(typeof g === 'object' ? (g.name || g.nombre || '') : g);
-    if (gTexto.includes('gerente') || gTexto.includes('gerencia')) {
-      return true;
-    }
-  }
-
-  return false;
+  return puesto.includes('gerente') || puesto.includes('gerencia');
 };
 
 /**
@@ -256,20 +241,6 @@ export const esRolAprobador = (user) => {
   const puesto = obtenerPuestoLimpio(user);
   const esGerente = tieneRangoGerencial(user);
   if (esGerente) return true;
-
-  // Revisión de grupos
-  const grupos = Array.isArray(user.groups) ? user.groups : [];
-  const tieneGrupoAprobador = grupos.some((g) => {
-    const gt = normalizarTexto(typeof g === 'object' ? (g.name || g.nombre || '') : g);
-    return (
-      gt.includes('aprobador') ||
-      gt.includes('jefe') ||
-      gt.includes('gerente') ||
-      gt.includes('coordinador') ||
-      gt.includes('supervisor')
-    );
-  });
-  if (tieneGrupoAprobador) return true;
 
   return (
     puesto.includes('coordinador') ||
