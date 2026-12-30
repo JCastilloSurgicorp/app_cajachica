@@ -278,44 +278,42 @@ export const esMandoArea = (user) => {
 // EVALUACIÓN DE ACCESO POR PESTAÑA / RUTA
 // ============================================================================
 
-// Usuarios sin cargo de mando con acceso especial a Facturas Mayores (solo registro)
-const USUARIOS_ACCESO_ESPECIAL_FACTURAS = ['nmalasquez', 'ralvarez'];
+// Grupos del admin que dan acceso a Facturas Mayores a quien no tiene el cargo.
+// Mismos nombres que CajaChica/domain/facturas_mayores.py en el backend.
+const GRUPO_FACTURAS_REGISTRO = 'CajaChica_FacturasMayores_Registro'; // solo ver y registrar
+const GRUPO_FACTURAS_CONTROL = 'CajaChica_FacturasMayores_Control'; // revisar, editar, eliminar, importar y exportar
 
-// Usuarios delegados con control total / rol gerencial exclusivamente en Facturas Mayores (revisar, editar, exportar)
-const USUARIOS_GERENCIA_FACTURAS_MAYORES = ['ldaga'];
+const estaEnGrupo = (user, grupo) => Array.isArray(user?.groups) && user.groups.includes(grupo);
 
 /**
  * Valida el acceso a Registro de Facturas S/. + (`/facturas-mayores`).
- * Permitido para: Gerente de Operaciones, Superusuario (`is_superuser`), usuario delegado (ldaga),
- * mandos de área (Jefes, Coordinadores y Supervisores) y usuarios con acceso especial.
+ * Permitido para: Gerente de Operaciones, Superusuario (`is_superuser`),
+ * mandos de área (Jefes, Coordinadores y Supervisores) y los grupos de Facturas Mayores.
  */
 export const puedeAccederRegistroFacturasMayor = (user) => {
   if (!user) return false;
   if (esSuperusuario(user)) return true;
   if (esGerenteOperaciones(user)) return true;
 
-  const username = normalizarTexto(user.username || '');
-  if (USUARIOS_GERENCIA_FACTURAS_MAYORES.includes(username)) return true;
   if (esMandoArea(user)) return true;
 
-  return USUARIOS_ACCESO_ESPECIAL_FACTURAS.includes(username);
+  return estaEnGrupo(user, GRUPO_FACTURAS_CONTROL) || estaEnGrupo(user, GRUPO_FACTURAS_REGISTRO);
 };
 
 /**
  * Determina si el usuario tiene rol administrativo / gerencial completo en Facturas Mayores
- * (Gerente de Operaciones, Superusuario o delegado especial como ldaga).
+ * (Gerente de Operaciones, Superusuario o el grupo de control).
  */
 export const tieneControlTotalFacturasMayor = (user) => {
   if (!user) return false;
   if (esSuperusuario(user) || esGerenteOperaciones(user)) return true;
 
-  const username = normalizarTexto(user.username || '');
-  return USUARIOS_GERENCIA_FACTURAS_MAYORES.includes(username);
+  return estaEnGrupo(user, GRUPO_FACTURAS_CONTROL);
 };
 
 /**
  * Determina si el usuario solo puede ver y registrar nuevas facturas (no editar, eliminar, revisar, seleccionar ni exportar).
- * Aplica a los jefes, coordinadores, supervisores y usuarios de apoyo, excluyendo a Gerencia/Superusuario y al delegado ldaga.
+ * Aplica a los jefes, coordinadores, supervisores y usuarios de apoyo, excluyendo a Gerencia, Superusuario y el grupo de control.
  */
 export const esSoloRegistradorFacturas = (user) => {
   if (!user) return false;

@@ -23,16 +23,19 @@ const MainLayout = () => {
     cargarCatalogos();
   }, [cargarCatalogos]);
 
-  // Al abrir la app se vuelven a leer las áreas a cargo, para que un cambio en el admin no exija cerrar sesión
+  // Al abrir la app se vuelven a leer las áreas a cargo y los grupos, para que un cambio en el admin no exija cerrar sesión
   useEffect(() => {
     if (!usuarioId) return;
     fetchAuth(`${API_URL}/users/${usuarioId}/?format=json`)
       .then((res) => (res.ok ? res.json() : null))
       .then((datos) => {
         if (!Array.isArray(datos?.areas_a_cargo) || useUserStore.getState().user?.id !== usuarioId) return;
-        updateUser({ areas_a_cargo: datos.areas_a_cargo.map((a) => a.nombre) });
+        updateUser({
+          areas_a_cargo: datos.areas_a_cargo.map((a) => a.nombre),
+          ...(Array.isArray(datos.groups_nombres) && { groups: datos.groups_nombres }),
+        });
       })
-      .catch(() => console.warn('No se pudieron actualizar las áreas a cargo del usuario.'));
+      .catch(() => console.warn('No se pudieron actualizar las áreas a cargo y los grupos del usuario.'));
   }, [usuarioId, updateUser]);
 
   // Función para colapsar/expandir el sidebar
