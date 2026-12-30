@@ -85,6 +85,44 @@ const manejarSesionExpirada = () => {
   }, 3000);
 };
 
+/** Tamaño total de los archivos de un FormData, en MB con un decimal ('' si no lleva archivos). */
+const tamanoArchivosMb = (cuerpo) => {
+  if (!(cuerpo instanceof FormData)) return '';
+  let bytes = 0;
+  for (const valor of cuerpo.values()) {
+    if (valor instanceof Blob) bytes += valor.size;
+  }
+  return bytes ? (bytes / (1024 * 1024)).toFixed(1) : '';
+};
+
+const mensajeErrorServidor = (estado, cuerpo) => {
+  if (estado === 413) {
+    const mb = tamanoArchivosMb(cuerpo);
+    return `El archivo${mb ? ` (${mb} MB)` : ''} supera el tamaño máximo que acepta el servidor. Adjunte uno más liviano o avise a Sistemas.`;
+  }
+  if ([502, 503, 504].includes(estado) || estado >= 520) {
+    return 'El servidor no está disponible en este momento. Espere un minuto y vuelva a intentarlo.';
+  }
+  return `El servidor no pudo procesar la solicitud (error ${estado}). Vuelva a intentarlo o avise a Sistemas.`;
+};
+
+/**
+ * Los errores que no genera Django (nginx, Cloudflare) llegan como página HTML.
+ * Se convierten a JSON con `detail`, para que todas las pantallas muestren un mensaje legible.
+ */
+export const normalizarRespuestaError = async (respuesta, cuerpo) => {
+  if (respuesta.ok || !(respuesta.headers.get('Content-Type') || '').includes('text/html')) return respuesta;
+
+  // La API a veces envuelve su propio mensaje en HTML: ese lo interpreta extraerMensajeError
+  const texto = await respuesta.clone().text().catch(() => '');
+  if (/mensaje_personalizado|error_tecnico/.test(texto)) return respuesta;
+
+  return new Response(JSON.stringify({ detail: mensajeErrorServidor(respuesta.status, cuerpo) }), {
+    status: respuesta.status,
+    headers: { 'Content-Type': 'application/json' },
+  });
+};
+
 /**
  * Realiza un fetch autenticado con el token JWT.
  * Normaliza la URL para evitar dobles slashes.
@@ -112,7 +150,7 @@ export const fetchAuth = async (url, opciones = {}) => {
       headers: construirCabeceras(token),
     });
 
-    if (respuesta.status !== 401) return respuesta;
+    if (respuesta.status !== 401) return normalizarRespuestaError(respuesta, opciones.body);
 
     if (refrescando) {
       manejarSesionExpirada();
@@ -129,10 +167,11 @@ export const fetchAuth = async (url, opciones = {}) => {
     }
 
     // Reintentar con el nuevo token
-    return fetch(urlFinal, {
+    const reintento = await fetch(urlFinal, {
       ...opciones,
       headers: construirCabeceras(nuevoToken),
     });
+    return normalizarRespuestaError(reintento, opciones.body);
   } catch (error) {
     console.error(`[fetchAuth] Error de red en ${urlFinal}:`, error);
     throw error;
